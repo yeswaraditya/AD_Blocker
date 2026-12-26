@@ -2,33 +2,28 @@
     "name": "AD_Blocker",
     "version": "1.0.0",
     "manifest_version": 3,
-    "action":{
-         "default_popup": " popup.html",
-         "default_icon": "logo.png"
+    "description": "Blocks common ad and tracking requests using Manifest V3 declarativeNetRequest rules.",
+    "action": {
+        "default_popup": "popup.html",
+        "default_icon": "logo.png"
     },
-    
+    "background": {
+        "service_worker": "background.js"
+    },
     "permissions": [
         "declarativeNetRequest",
-        "webRequest",
-        "webRequestBlocking",
-        "<all_urls>"
-        
+        "storage"
     ],
-    "icons":
-    {
+    "icons": {
         "128": "logo.png"
     },
-
-
-    "declarative_net_request":
-    {
-        "rule_resources":
-        [
-        {
-             "id": "request_1",
-             "enabled": true,
-             "path": "rules.json"
-        }
-    ]
+    "declarative_net_request": {
+        "rule_resources": [
+            {
+                "id": "request_1",
+                "enabled": true,
+                "path": "rules.json"
+            }
+        ]
     }
 }

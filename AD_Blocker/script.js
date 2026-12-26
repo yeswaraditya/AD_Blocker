@@ -1,38 +1,45 @@
-// document.addEventListener('DOMContentLoaded', function () {
-//     var adBlockerCheckbox = document.getElementById('adBlockerCheckbox');
+const RULESET_ID = "request_1";
+const STORAGE_KEY = "adBlockerEnabled";
 
-//     // Function to toggle ad blocking when checkbox is clicked
-//     function toggleAdBlocking() {
-//         if (adBlockerCheckbox.checked) {
-//             // Enable ad blocking
-//             applyRules();
-//         } else {
-//             // Disable ad blocking
-//             resetRules();
-//         }
-//     }
+async function getStoredEnabledState() {
+    const stored = await chrome.storage.local.get({ [STORAGE_KEY]: true });
+    return Boolean(stored[STORAGE_KEY]);
+}
 
-//     // Apply ad blocking rules when checkbox is clicked
-//     adBlockerCheckbox.addEventListener('change', toggleAdBlocking);
-// });
+async function setRulesetEnabled(enabled) {
+    await chrome.declarativeNetRequest.updateEnabledRulesets(
+        enabled
+            ? { enableRulesetIds: [RULESET_ID] }
+            : { disableRulesetIds: [RULESET_ID] }
+    );
+}
 
-// function applyRules() {
-//     fetch('rules.json')
-//         .then(response => response.json())
-//         .then(rules => {
-//             chrome.declarativeNetRequest.updateDynamicRules({
-//                 removeRuleIds: [],
-//                 addRules: rules
-//             });
-//         })
-//         .catch(error => {
-//             console.error('Error applying rules:', error);
-//         });
-// }
+async function persistEnabledState(enabled) {
+    await chrome.storage.local.set({ [STORAGE_KEY]: enabled });
+    await setRulesetEnabled(enabled);
+}
 
-// function resetRules() {
-//     chrome.declarativeNetRequest.updateDynamicRules({
-//         removeRuleIds: [],
-//         addRules: []
-//     });
-// }
+document.addEventListener("DOMContentLoaded", async () => {
+    const checkbox = document.getElementById("adBlockerCheckbox");
+    if (!checkbox) {
+        return;
+    }
+
+    try {
+        const enabled = await getStoredEnabledState();
+        checkbox.checked = enabled;
+        await setRulesetEnabled(enabled);
+    } catch (error) {
+        console.error("Failed to restore ad blocker state:", error);
+    }
+
+    checkbox.addEventListener("change", async () => {
+        const enabled = checkbox.checked;
+        try {
+            await persistEnabledState(enabled);
+        } catch (error) {
+            checkbox.checked = !enabled;
+            console.error("Failed to update ad blocker state:", error);
+        }
+    });
+});
